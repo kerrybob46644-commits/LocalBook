@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">本地记账</string>
+    <string name="notif_listener_label">本地记账 · 支付提醒</string>
+    <string name="payment_channel">支付提醒</string>
+    <string name="payment_channel_desc">检测到付款时提醒你记账</string>
+</resources>
