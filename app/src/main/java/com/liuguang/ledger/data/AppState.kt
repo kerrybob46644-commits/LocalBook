@@ -2,6 +2,8 @@ package com.liuguang.ledger.data
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
+import com.liuguang.ledger.util.isNotificationAccessEnabled
+import com.liuguang.ledger.util.isSensitiveNotificationAllowed
 import com.liuguang.ledger.util.isSameMonth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +25,9 @@ object AppState {
     val balanceLabel = mutableStateOf("总余额")
     val liquidGlass = mutableStateOf(false)
 
+    val notificationAccessOn = mutableStateOf(false)
+    val sensitiveNotificationOn = mutableStateOf(true)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     fun init(context: Context) {
@@ -34,6 +39,12 @@ object AppState {
         balanceTextSizeIndex.value = Prefs.balanceTextSizeIndex(context)
         balanceLabel.value = Prefs.balanceLabel(context)
         liquidGlass.value = Prefs.liquidGlass(context)
+        refreshPermissions(context)
+    }
+
+    fun refreshPermissions(context: Context) {
+        notificationAccessOn.value = isNotificationAccessEnabled(context)
+        sensitiveNotificationOn.value = isSensitiveNotificationAllowed(context)
     }
 
     fun refresh() {

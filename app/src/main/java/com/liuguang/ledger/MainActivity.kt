@@ -181,6 +181,11 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        AppState.refreshPermissions(this)
+    }
+
     private fun handleIntent(intent: Intent?) {
         val hasPrefill = intent?.hasExtra(EXTRA_SOURCE) == true ||
             (intent?.getLongExtra(EXTRA_AMOUNT, 0L) ?: 0L) > 0 ||

@@ -66,8 +66,6 @@ import com.liuguang.ledger.ui.components.AppPickerDialog
 import com.liuguang.ledger.ui.components.GlassTextField
 import com.liuguang.ledger.ui.theme.ExpenseRed
 import com.liuguang.ledger.ui.theme.IncomeGreen
-import com.liuguang.ledger.util.isNotificationAccessEnabled
-import com.liuguang.ledger.util.isSensitiveNotificationAllowed
 import com.liuguang.ledger.util.openAppDetails
 import com.liuguang.ledger.util.openBatterySettings
 import com.liuguang.ledger.util.openNotificationAccessSettings
@@ -104,12 +102,12 @@ fun SettingsScreen(
             .collect { backdrop.notifyContentChanged() }
     }
 
-    val listenerOn = isNotificationAccessEnabled(context)
+    val listenerOn = AppState.notificationAccessOn.value
     val overlayOn = Settings.canDrawOverlays(context)
     val notifGranted = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED
-    val sensitiveOn = isSensitiveNotificationAllowed(context)
+    val sensitiveOn = AppState.sensitiveNotificationOn.value
 
     val jsonExporter = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -304,11 +302,11 @@ fun SettingsScreen(
                     PermissionRow(
                         title = "敏感通知权限",
                         enabled = sensitiveOn,
-                        onOpen = { openAppDetails(context) }
+                        onOpen = { openNotificationAccessSettings(context) }
                     )
                     if (!sensitiveOn) {
                         Text(
-                            text = "未开启时，银行/支付 App 的“敏感通知”不会投递给本应用（通知栏仍会显示，但无法自动记账）。\n请把“通知使用权”关闭再重新打开；若仍无效，Android 15 可再用电脑执行：\nadb shell pm grant com.liuguang.ledger android.permission.RECEIVE_SENSITIVE_NOTIFICATIONS",
+                            text = "未开启时，银行/支付 App 的“敏感通知”不会投递给本应用（通知栏仍会显示，但无法自动记账）。\n点“去开启”进入系统“通知使用权”：先把本地记账关闭，再重新打开，返回本页即自动恢复（无需电脑）。\n若仍无效，可再用电脑执行：\nadb shell appops set com.liuguang.ledger RECEIVE_SENSITIVE_NOTIFICATIONS allow",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 16.sp,

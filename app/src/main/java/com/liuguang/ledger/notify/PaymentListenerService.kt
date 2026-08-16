@@ -42,11 +42,13 @@ class PaymentListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        AppState.refreshPermissions(this)
         Log.i("Liuguang", "listener connected")
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        AppState.refreshPermissions(this)
         Log.i("Liuguang", "listener disconnected")
     }
 

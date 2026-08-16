@@ -4,10 +4,12 @@ import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import android.util.Log
 
 fun isNotificationAccessEnabled(context: Context): Boolean {
     val flat = Settings.Secure.getString(
@@ -21,16 +23,25 @@ fun isNotificationAccessEnabled(context: Context): Boolean {
 
 fun isSensitiveNotificationAllowed(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 35) return true
+    // 部分机型通过角色直接把权限授予到包名下，先按权限判断。
+    if (context.checkSelfPermission("android.permission.RECEIVE_SENSITIVE_NOTIFICATIONS") ==
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        return true
+    }
     return try {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        // 注意：这里必须用完整 op 名 "android:receive_sensitive_notifications"。
+        // 简写 "RECEIVE_SENSITIVE_NOTIFICATIONS" 只对系统调试接口有效，会抛异常。
         val mode = appOps.unsafeCheckOpNoThrow(
-            "RECEIVE_SENSITIVE_NOTIFICATIONS",
+            "android:receive_sensitive_notifications",
             Process.myUid(),
             context.packageName
         )
         mode == AppOpsManager.MODE_ALLOWED
     } catch (t: Throwable) {
-        true
+        Log.w("Liuguang", "sensitive appop check failed", t)
+        false
     }
 }
 

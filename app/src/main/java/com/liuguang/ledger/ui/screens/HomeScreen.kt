@@ -1,5 +1,6 @@
 package com.liuguang.ledger.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,6 +66,7 @@ import com.liuguang.ledger.ui.theme.ExpenseRed
 import com.liuguang.ledger.ui.theme.IncomeGreen
 import com.liuguang.ledger.util.formatTime
 import com.liuguang.ledger.util.monthLabel
+import com.liuguang.ledger.util.openNotificationAccessSettings
 import com.liuguang.ledger.util.signedYuanText
 import com.liuguang.ledger.util.yuanText
 
@@ -80,6 +84,9 @@ fun HomeScreen(
     var transferDetail by remember { mutableStateOf<Transaction?>(null) }
     var revealed by remember { mutableStateOf(false) }
     val hidden = AppState.balanceHidden.value
+    val needSensitiveFix = Build.VERSION.SDK_INT >= 35 &&
+        AppState.notificationAccessOn.value &&
+        !AppState.sensitiveNotificationOn.value
 
     val totalCents = accounts.sumOf { it.balanceCents }
     val (monthExpense, monthIncome) = AppState.monthTotals()
@@ -104,6 +111,47 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            if (needSensitiveFix) {
+                item {
+                    val context = LocalContext.current
+                    GlassCard(
+                        onClick = { openNotificationAccessSettings(context) }
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = ExpenseRed,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = "敏感通知权限已失效",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ExpenseRed
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = "付款通知无法自动读取。点击进入“通知使用权”：先关闭本地记账，再重新打开。",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "去修复",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = ExpenseRed
+                            )
+                        }
+                    }
+                }
+            }
+
             item {
                 val label = AppState.balanceLabel.value
                 val (labelSize, amountSize, yenSize) = when (AppState.balanceTextSizeIndex.value) {
