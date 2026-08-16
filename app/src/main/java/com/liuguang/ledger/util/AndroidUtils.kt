@@ -1,9 +1,12 @@
 package com.liuguang.ledger.util
 
+import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Process
 import android.provider.Settings
 
 fun isNotificationAccessEnabled(context: Context): Boolean {
@@ -13,6 +16,21 @@ fun isNotificationAccessEnabled(context: Context): Boolean {
     ) ?: return false
     return flat.split(':').any {
         ComponentName.unflattenFromString(it)?.packageName == context.packageName
+    }
+}
+
+fun isSensitiveNotificationAllowed(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 35) return true
+    return try {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = appOps.unsafeCheckOpNoThrow(
+            "RECEIVE_SENSITIVE_NOTIFICATIONS",
+            Process.myUid(),
+            context.packageName
+        )
+        mode == AppOpsManager.MODE_ALLOWED
+    } catch (t: Throwable) {
+        true
     }
 }
 

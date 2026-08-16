@@ -5,6 +5,8 @@ import android.content.Context
 object Prefs {
     private const val NAME = "liuguang"
     private const val KEY_MONITORED = "monitored_packages"
+    private const val KEY_MONITORED_VERSION = "monitored_version"
+    private const val MONITORED_VERSION = 2
     private const val KEY_TEST_MODE = "test_mode"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_BALANCE_HIDDEN = "balance_hidden"
@@ -20,18 +22,44 @@ object Prefs {
         "cn.gov.pbc.dcep",
         "cmb.pb",
         "com.chinamworld.bocmbci",
-        "com.unionpay"
+        "com.unionpay",
+        "com.ss.android.ugc.aweme",
+        "com.ss.android.ugc.aweme.lite"
     )
+
+    private val V2_EXTRA = setOf("com.ss.android.ugc.aweme", "com.ss.android.ugc.aweme.lite")
 
     private fun sp(context: Context) = context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
-    fun monitoredPackages(context: Context): Set<String> =
-        sp(context).getStringSet(KEY_MONITORED, DEFAULT_MONITORED)?.toSet() ?: DEFAULT_MONITORED
+    fun monitoredPackages(context: Context): Set<String> {
+        val prefs = sp(context)
+        val version = prefs.getInt(KEY_MONITORED_VERSION, 0)
+        val stored = prefs.getStringSet(KEY_MONITORED, null)?.toSet()
+        if (stored == null) {
+            if (version == 0) {
+                prefs.edit().putInt(KEY_MONITORED_VERSION, MONITORED_VERSION).apply()
+            }
+            return DEFAULT_MONITORED
+        }
+        if (version < MONITORED_VERSION) {
+            val merged = stored.toMutableSet()
+            if (version < 2) merged.addAll(V2_EXTRA)
+            prefs.edit()
+                .putStringSet(KEY_MONITORED, merged)
+                .putInt(KEY_MONITORED_VERSION, MONITORED_VERSION)
+                .apply()
+            return merged
+        }
+        return stored
+    }
 
     fun setMonitored(context: Context, packageName: String, enabled: Boolean) {
         val current = monitoredPackages(context).toMutableSet()
         if (enabled) current.add(packageName) else current.remove(packageName)
-        sp(context).edit().putStringSet(KEY_MONITORED, current).apply()
+        sp(context).edit()
+            .putStringSet(KEY_MONITORED, current)
+            .putInt(KEY_MONITORED_VERSION, MONITORED_VERSION)
+            .apply()
     }
 
     fun testMode(context: Context): Boolean = sp(context).getBoolean(KEY_TEST_MODE, false)

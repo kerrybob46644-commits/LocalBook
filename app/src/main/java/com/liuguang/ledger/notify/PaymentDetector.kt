@@ -12,13 +12,15 @@ object PaymentDetector {
         "cn.gov.pbc.dcep" to "数字人民币",
         "cmb.pb" to "招商银行",
         "com.chinamworld.bocmbci" to "中国银行",
-        "com.unionpay" to "云闪付"
+        "com.unionpay" to "云闪付",
+        "com.ss.android.ugc.aweme" to "抖音",
+        "com.ss.android.ugc.aweme.lite" to "抖音极速版"
     )
 
     fun appLabel(packageName: String): String = knownApps[packageName] ?: packageName
 
     private val payAppKeywords = listOf(
-        "支付成功", "付款成功", "成功付款", "支付完成", "已支付", "支付¥", "支付￥",
+        "支付成功", "成功支付", "付款成功", "成功付款", "支付完成", "已支付", "支付¥", "支付￥",
         "收付款", "扣款成功",
         "支付凭证", "已付款", "付款金额", "付款¥", "付款￥"
     )
@@ -37,10 +39,17 @@ object PaymentDetector {
 
     fun isBankApp(packageName: String): Boolean = packageName !in paymentApps
 
+    private fun redPacketContext(joined: String): Boolean =
+        joined.contains("红包") && (
+            joined.contains("收到") || joined.contains("领取") || joined.contains("到账") ||
+                joined.contains("发送") || joined.contains("发出") || joined.contains("已发") ||
+                joined.contains("支付") || joined.contains("扣款")
+            )
+
     fun isPayment(packageName: String, title: String, text: String): Boolean {
         val joined = "$title $text"
         val keywords = if (packageName in paymentApps) payAppKeywords else payAppKeywords + bankKeywords
-        return keywords.any { joined.contains(it) }
+        return keywords.any { joined.contains(it) } || redPacketContext(joined)
     }
 
     fun extractAmount(title: String, text: String): Long? {
@@ -62,7 +71,9 @@ object PaymentDetector {
 
     fun guessCategory(text: String): String? = when {
         text.contains("外卖") || text.contains("美团") || text.contains("饿了么") -> "餐饮外卖"
-        text.contains("滴滴") || text.contains("打车") || text.contains("出行") -> "交通出行"
+        text.contains("滴滴") || text.contains("打车") || text.contains("出行") ||
+            text.contains("地铁") || text.contains("公交") || text.contains("羊城通") ||
+            text.contains("乘车") || text.contains("通勤") -> "交通出行"
         text.contains("游戏") || text.contains("充值") -> "游戏娱乐"
         text.contains("超市") || text.contains("便利店") -> "日用百货"
         else -> null
@@ -70,6 +81,12 @@ object PaymentDetector {
 
     fun direction(title: String, text: String): Direction? {
         val joined = "$title $text"
+        if (joined.contains("红包")) {
+            val redIncome = listOf("收到", "领取", "到账", "收款").any { joined.contains(it) }
+            val redExpense = listOf("发送", "发出", "已发", "支付", "扣款", "付款").any { joined.contains(it) }
+            if (redIncome && !redExpense) return Direction.INCOME
+            if (redExpense) return Direction.EXPENSE
+        }
         val incomeKeywords = listOf("入账", "到账", "转入", "汇入", "存入", "收款", "收到", "到款")
         val expenseKeywords = listOf("扣款", "消费", "支出", "支付", "付款", "转出", "快捷支付")
         val isIncome = incomeKeywords.any { joined.contains(it) }

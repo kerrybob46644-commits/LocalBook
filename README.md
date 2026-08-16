@@ -58,11 +58,13 @@
 1. 在本仓库的 [Releases](../../releases) 页面下载最新版 `LocalBook-vX.Y.Z.apk`。
 2. 把 APK 传到手机上点击安装，允许「安装未知来源应用」。
 3. 打开软件，按提示开启「通知使用权」和「悬浮窗」。
-4. Android 15+ 手机还需要用电脑执行一次下面的命令，用于读取银行和支付 App 的敏感通知：
+4. Android 15+ 手机请在 App「设置 → 权限」里确认“敏感通知权限”显示“已开启”。
+   - Android 16 上该权限随“通知使用权”由系统自动管理：若显示未开启，把“通知使用权”关闭再重新打开即可恢复。
+   - Android 15 若仍无效，可再用电脑执行：
 
-   ```bash
-   adb shell pm grant com.liuguang.ledger android.permission.RECEIVE_SENSITIVE_NOTIFICATIONS
-   ```
+     ```bash
+     adb shell pm grant com.liuguang.ledger android.permission.RECEIVE_SENSITIVE_NOTIFICATIONS
+     ```
 
 5. 部分国产系统（ColorOS、MIUI、HarmonyOS 等）请把本应用设为「允许后台运行 / 允许自启动」，否则时间长了可能收不到支付提醒。
 
